@@ -1,4 +1,5 @@
-<div align="center">
+<img width="1919" height="917" alt="Screenshot 2026-05-28 155021" src="https://github.com/user-attachments/assets/f1137073-df4b-4186-85f3-2e94bcada171" />
+
 
 <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=32&pause=1000&color=6C63FF&center=true&vCenter=true&width=600&lines=🎓+Student+Result+Analyzer;NumPy-Powered+Analytics;CLI+%2B+Web+Frontend" alt="Typing SVG" />
 
