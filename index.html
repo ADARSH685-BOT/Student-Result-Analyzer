@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Result Analyzer</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f1117;
+      --surface:   #1a1d27;
+      --surface2:  #22263a;
+      --border:    #2e3250;
+      --accent:    #6c63ff;
+      --accent2:   #a78bfa;
+      --green:     #22c55e;
+      --red:       #ef4444;
+      --yellow:    #f59e0b;
+      --text:      #e2e8f0;
+      --muted:     #8892b0;
+      --radius:    12px;
+      --shadow:    0 4px 24px rgba(0,0,0,.45);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ──────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #1a1d27 0%, #12152a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    header .logo { font-size: 2rem; }
+    header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: .5px; }
+    header p  { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── Layout ──────────────────────────────────────────── */
+    .app { display: flex; flex: 1; overflow: hidden; }
+
+    /* ── Sidebar ─────────────────────────────────────────── */
+    nav {
+      width: 220px;
+      min-width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    nav .nav-label {
+      font-size: .7rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      padding: 0 10px;
+      margin: 10px 0 4px;
+    }
+    nav button {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--muted);
+      text-align: left;
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: .9rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background .15s, color .15s;
+    }
+    nav button:hover  { background: var(--surface2); color: var(--text); }
+    nav button.active { background: var(--accent); color: #fff; }
+    nav button .icon  { font-size: 1.1rem; width: 22px; text-align: center; }
+
+    /* ── Main content ────────────────────────────────────── */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* ── Section title ───────────────────────────────────── */
+    .section-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-title .badge {
+      font-size: .7rem;
+      background: var(--accent);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    /* ── Stat cards ──────────────────────────────────────── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: var(--shadow);
+      transition: transform .15s;
+    }
+    .card:hover { transform: translateY(-2px); }
+    .card .card-icon { font-size: 1.6rem; }
+    .card .card-label { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+    .card .card-value { font-size: 1.6rem; font-weight: 700; }
+    .card.green .card-value { color: var(--green); }
+    .card.red   .card-value { color: var(--red); }
+    .card.yellow .card-value { color: var(--yellow); }
+    .card.purple .card-value { color: var(--accent2); }
+
+    /* ── Tables ──────────────────────────────────────────── */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .9rem;
+    }
+    thead th {
+      background: var(--surface2);
+      color: var(--accent2);
+      font-weight: 600;
+      padding: 12px 16px;
+      text-align: left;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface2); }
+    tbody td { padding: 11px 16px; }
+    tbody td.name { font-weight: 600; color: var(--accent2); }
+    .mark-cell {
+      display: inline-block;
+      min-width: 38px;
+      text-align: center;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: .85rem;
+    }
+    .mark-cell.pass { background: rgba(34,197,94,.15); color: var(--green); }
+    .mark-cell.fail { background: rgba(239,68,68,.15);  color: var(--red); }
+    .avg-bar-wrap { display: flex; align-items: center; gap: 10px; }
+    .avg-bar {
+      flex: 1; height: 8px; background: var(--surface2);
+      border-radius: 4px; overflow: hidden;
+    }
+    .avg-bar-fill { height: 100%; border-radius: 4px; background: var(--accent); transition: width .6s ease; }
+
+    /* ── Topper card ─────────────────────────────────────── */
+    .topper-card {
+      background: linear-gradient(135deg, #2d1f6e 0%, #1a1d27 100%);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      box-shadow: 0 0 32px rgba(108,99,255,.2);
+    }
+    .topper-trophy { font-size: 3.5rem; }
+    .topper-name   { font-size: 2rem; font-weight: 800; color: var(--accent2); }
+    .topper-avg    { font-size: 1rem; color: var(--muted); margin-top: 4px; }
+    .topper-avg span { color: var(--yellow); font-weight: 700; font-size: 1.2rem; }
+
+    /* ── Pass/Fail donut ─────────────────────────────────── */
+    .pf-wrap {
+      display: flex;
+      align-items: center;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+    .donut-wrap { position: relative; width: 160px; height: 160px; flex-shrink: 0; }
+    .donut-wrap svg { transform: rotate(-90deg); }
+    .donut-center {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      font-size: .75rem; color: var(--muted);
+    }
+    .donut-center strong { font-size: 1.5rem; color: var(--text); }
+    .pf-legend { display: flex; flex-direction: column; gap: 14px; }
+    .pf-legend-item { display: flex; align-items: center; gap: 12px; }
+    .pf-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+    .pf-legend-label { font-size: .85rem; color: var(--muted); }
+    .pf-legend-val   { font-size: 1.1rem; font-weight: 700; }
+
+    /* ── Highest marks bars ──────────────────────────────── */
+    .subject-bars { display: flex; flex-direction: column; gap: 14px; }
+    .subject-bar-row { display: flex; align-items: center; gap: 14px; }
+    .subject-bar-label { width: 90px; font-size: .85rem; color: var(--muted); text-align: right; flex-shrink: 0; }
+    .subject-bar-track { flex: 1; height: 12px; background: var(--surface2); border-radius: 6px; overflow: hidden; }
+    .subject-bar-fill  { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .7s ease; }
+    .subject-bar-val   { width: 36px; font-size: .85rem; font-weight: 700; color: var(--accent2); }
+
+    /* ── Add student form ────────────────────────────────── */
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      max-width: 560px;
+      box-shadow: var(--shadow);
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+    .form-group label { font-size: .82rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+    .form-group input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 10px 14px;
+      font-size: .95rem;
+      outline: none;
+      transition: border-color .15s;
+    }
+    .form-group input:focus { border-color: var(--accent); }
+    .form-group input.error { border-color: var(--red); }
+    .form-group .err-msg { font-size: .78rem; color: var(--red); display: none; }
+    .form-group .err-msg.show { display: block; }
+    .marks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 24px;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, transform .1s;
+    }
+    .btn:hover  { background: #5a52e0; }
+    .btn:active { transform: scale(.97); }
+    .btn.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn.secondary:hover { background: var(--border); }
+
+    /* ── Toast ───────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 28px; right: 28px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 20px;
+      font-size: .9rem;
+      box-shadow: var(--shadow);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: transform .3s, opacity .3s;
+      z-index: 999;
+      max-width: 320px;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.success { border-color: var(--green); color: var(--green); }
+    #toast.error   { border-color: var(--red);   color: var(--red); }
+
+    /* ── Responsive ──────────────────────────────────────── */
+    @media (max-width: 700px) {
+      nav { display: none; }
+      main { padding: 20px 16px; }
+      .topper-card { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="logo">🎓</div>
+    <div>
+      <h1>Student Result Analyzer</h1>
+      <p>NumPy-powered analytics — interactive web view</p>
+    </div>
+  </header>
+
+  <div class="app">
+    <!-- ── Sidebar nav ── -->
+    <nav>
+      <span class="nav-label">Views</span>
+      <button class="active" data-view="overview" onclick="switchView('overview',this)">
+        <span class="icon">📊</span> Overview
+      </button>
+      <button data-view="results" onclick="switchView('results',this)">
+        <span class="icon">📋</span> All Results
+      </button>
+      <button data-view="averages" onclick="switchView('averages',this)">
+        <span class="icon">📈</span> Averages
+      </button>
+      <button data-view="highest" onclick="switchView('highest',this)">
+        <span class="icon">🏅</span> Highest Marks
+      </button>
+      <button data-view="topper" onclick="switchView('topper',this)">
+        <span class="icon">🏆</span> Topper
+      </button>
+      <button data-view="passfail" onclick="switchView('passfail',this)">
+        <span class="icon">✅</span> Pass / Fail
+      </button>
+      <span class="nav-label">Actions</span>
+      <button data-view="add" onclick="switchView('add',this)">
+        <span class="icon">➕</span> Add Student
+      </button>
+    </nav>
+
+    <!-- ── Main panel ── -->
+    <main id="main-content"></main>
+  </div>
+
+  <div id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   DATA  (mirrors data.py)
+═══════════════════════════════════════════════════════════ */
+const SUBJECTS = ["Math", "Science", "English", "History", "Computer"];
+
+let studentNames = ["Alice", "Bob", "Charlie", "Diana", "Evan"];
+
+// 2-D array: rows = students, cols = subjects
+let marks = [
+  [88, 92, 75, 65, 95],  // Alice
+  [55, 48, 62, 70, 58],  // Bob
+  [72, 68, 80, 77, 85],  // Charlie
+  [35, 42, 38, 55, 60],  // Diana
+  [90, 85, 78, 82, 91],  // Evan
+];
+
+const PASS_THRESHOLD = 40;
+
+/* ═══════════════════════════════════════════════════════════
+   ANALYZER  (mirrors analyzer.py — pure JS)
+═══════════════════════════════════════════════════════════ */
+function getAverages() {
+  return marks.map(row => row.reduce((s, v) => s + v, 0) / row.length);
+}
+
+function getHighestPerSubject() {
+  return SUBJECTS.map((_, ci) => Math.max(...marks.map(r => r[ci])));
+}
+
+function getHighestOverall() {
+  return Math.max(...marks.flat());
+}
+
+function getTopper() {
+  const avgs = getAverages();
+  const idx  = avgs.indexOf(Math.max(...avgs));
+  return { name: studentNames[idx], avg: avgs[idx] };
+}
+
+function getPassFail() {
+  const total     = marks.length;
+  const passCount = marks.filter(row => row.every(m => m >= PASS_THRESHOLD)).length;
+  const failCount = total - passCount;
+  return {
+    total,
+    passCount,
+    failCount,
+    passPct: total ? +((passCount / total) * 100).toFixed(2) : 0,
+    failPct: total ? +((failCount / total) * 100).toFixed(2) : 0,
+  };
+}
+
+function addStudent(name, newMarks) {
+  studentNames.push(name);
+  marks.push(newMarks);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════════════ */
+const fmt = n => Number.isInteger(n) ? n : n.toFixed(2);
+
+function markCell(val) {
+  const cls = val >= PASS_THRESHOLD ? 'pass' : 'fail';
+  return `<span class="mark-cell ${cls}">${val}</span>`;
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = (type === 'success' ? '✅ ' : '❌ ') + msg;
+  t.className = `show ${type}`;
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.className = ''; }, 3200);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   VIEW RENDERERS
+═══════════════════════════════════════════════════════════ */
+
+// ── Overview ──────────────────────────────────────────────
+function renderOverview() {
+  const avgs   = getAverages();
+  const topper = getTopper();
+  const pf     = getPassFail();
+  const high   = getHighestOverall();
+  const classAvg = avgs.reduce((s,v)=>s+v,0)/avgs.length;
+
+  return `
+    <div class="section-title">📊 Overview <span class="badge">${studentNames.length} students</span></div>
+
+    <div class="cards">
+      <div class="card purple">
+        <div class="card-icon">👥</div>
+        <div class="card-label">Total Students</div>
+        <div class="card-value">${studentNames.length}</div>
+      </div>
+      <div class="card yellow">
+        <div class="card-icon">📚</div>
+        <div class="card-label">Subjects</div>
+        <div class="card-value">${SUBJECTS.length}</div>
+      </div>
+      <div class="card green">
+        <div class="card-icon">✅</div>
+        <div class="card-label">Pass Rate</div>
+        <div class="card-value">${pf.passPct}%</div>
+      </div>
+      <div class="card red">
+        <div class="card-icon">❌</div>
+        <div class="card-label">Fail Rate</div>
+        <div class="card-value">${pf.failPct}%</div>
+      </div>
+      <div class="card purple">
+        <div class="card-icon">⭐</div>
+        <div class="card-label">Class Average</div>
+        <div class="card-value">${classAvg.toFixed(1)}</div>
+      </div>
+      <div class="card yellow">
+        <div class="card-icon">🏅</div>
+        <div class="card-label">Highest Mark</div>
+        <div class="card-value">${high}</div>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:8px">🏆 Current Topper</div>
+    <div class="topper-card">
+      <div class="topper-trophy">🏆</div>
+      <div>
+        <div class="topper-name">${topper.name}</div>
+        <div class="topper-avg">Average: <span>${topper.avg.toFixed(2)}</span> / 100</div>
+      </div>
+    </div>`;
+}
+
+// ── All Results ───────────────────────────────────────────
+function renderResults() {
+  const rows = studentNames.map((name, i) => {
+    const cells = marks[i].map(m => `<td>${markCell(m)}</td>`).join('');
+    return `<tr><td class="name">${name}</td>${cells}</tr>`;
+  }).join('');
+
+  return `
+    <div class="section-title">📋 All Student Results <span class="badge">${studentNames.length} students</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Student</th>
+            ${SUBJECTS.map(s=>`<th>${s}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <p style="font-size:.78rem;color:var(--muted);margin-top:8px">
+      🟢 Pass ≥ ${PASS_THRESHOLD} &nbsp;|&nbsp; 🔴 Fail &lt; ${PASS_THRESHOLD}
+    </p>`;
+}
+
+// ── Averages ──────────────────────────────────────────────
+function renderAverages() {
+  const avgs = getAverages();
+  const max  = Math.max(...avgs);
+
+  const rows = studentNames.map((name, i) => {
+    const pct = (avgs[i] / 100) * 100;
+    return `
+      <tr>
+        <td class="name">${name}</td>
+        <td>
+          <div class="avg-bar-wrap">
+            <div class="avg-bar">
+              <div class="avg-bar-fill" style="width:${pct}%"></div>
+            </div>
+            <span style="font-weight:700;color:${avgs[i]===max?'var(--yellow)':'var(--text)'}">${avgs[i].toFixed(2)}</span>
+            ${avgs[i]===max ? '<span style="font-size:.8rem">👑</span>' : ''}
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+
+  return `
+    <div class="section-title">📈 Student Averages</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Student</th><th>Average Marks / 100</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+// ── Highest Marks ─────────────────────────────────────────
+function renderHighest() {
+  const high = getHighestPerSubject();
+  const max  = Math.max(...high);
+
+  const bars = SUBJECTS.map((subj, i) => `
+    <div class="subject-bar-row">
+      <div class="subject-bar-label">${subj}</div>
+      <div class="subject-bar-track">
+        <div class="subject-bar-fill" style="width:${high[i]}%"></div>
+      </div>
+      <div class="subject-bar-val">${high[i]}</div>
+    </div>`).join('');
+
+  const rows = SUBJECTS.map((subj, i) => {
+    // find which student(s) scored the highest in this subject
+    const toppers = studentNames.filter((_, si) => marks[si][i] === high[i]);
+    return `
+      <tr>
+        <td class="name">${subj}</td>
+        <td><span class="mark-cell pass">${high[i]}</span></td>
+        <td style="color:var(--muted);font-size:.85rem">${toppers.join(', ')}</td>
+      </tr>`;
+  }).join('');
+
+  return `
+    <div class="section-title">🏅 Highest Marks Per Subject</div>
+    <div class="subject-bars">${bars}</div>
+    <div class="section-title" style="margin-top:24px">Detail Table</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Subject</th><th>Highest Mark</th><th>Achieved By</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="cards" style="margin-top:20px">
+      <div class="card yellow">
+        <div class="card-icon">🌟</div>
+        <div class="card-label">Overall Highest</div>
+        <div class="card-value">${getHighestOverall()}</div>
+      </div>
+    </div>`;
+}
+
+// ── Topper ────────────────────────────────────────────────
+function renderTopper() {
+  const avgs   = getAverages();
+  const topper = getTopper();
+
+  const rows = studentNames
+    .map((name, i) => ({ name, avg: avgs[i] }))
+    .sort((a, b) => b.avg - a.avg)
+    .map((s, rank) => `
+      <tr>
+        <td style="color:var(--muted);text-align:center">${rank===0?'🥇':rank===1?'🥈':rank===2?'🥉':rank+1}</td>
+        <td class="name">${s.name}</td>
+        <td>
+          <div class="avg-bar-wrap">
+            <div class="avg-bar">
+              <div class="avg-bar-fill" style="width:${s.avg}%;background:${rank===0?'var(--yellow)':'var(--accent)'}"></div>
+            </div>
+            <span style="font-weight:700">${s.avg.toFixed(2)}</span>
+          </div>
+        </td>
+      </tr>`).join('');
+
+  return `
+    <div class="section-title">🏆 Topper</div>
+    <div class="topper-card">
+      <div class="topper-trophy">🏆</div>
+      <div>
+        <div class="topper-name">${topper.name}</div>
+        <div class="topper-avg">Average Score: <span>${topper.avg.toFixed(2)}</span> / 100</div>
+      </div>
+    </div>
+    <div class="section-title" style="margin-top:24px">Full Rankings</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="text-align:center">Rank</th><th>Student</th><th>Average / 100</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+// ── Pass / Fail ───────────────────────────────────────────
+function renderPassFail() {
+  const pf = getPassFail();
+  const r  = 60, cx = 80, cy = 80;
+  const circ = 2 * Math.PI * r;
+  const passDash = (pf.passPct / 100) * circ;
+  const failDash = (pf.failPct / 100) * circ;
+
+  // Per-student breakdown
+  const rows = studentNames.map((name, i) => {
+    const failed = marks[i].filter(m => m < PASS_THRESHOLD);
+    const status = failed.length === 0;
+    return `
+      <tr>
+        <td class="name">${name}</td>
+        <td>${status
+          ? '<span class="mark-cell pass">PASS</span>'
+          : '<span class="mark-cell fail">FAIL</span>'}</td>
+        <td style="color:var(--muted);font-size:.85rem">
+          ${status ? 'All subjects cleared' : `Failed in ${failed.length} subject(s)`}
+        </td>
+      </tr>`;
+  }).join('');
+
+  const allPass = pf.failCount === 0;
+  const allFail = pf.passCount === 0;
+  const notice  = allPass
+    ? '<p style="color:var(--green);margin-top:12px">✅ All students passed every subject!</p>'
+    : allFail
+    ? '<p style="color:var(--red);margin-top:12px">⚠️ No student passed all subjects this term.</p>'
+    : '';
+
+  return `
+    <div class="section-title">✅ Pass / Fail Statistics</div>
+    <div class="pf-wrap">
+      <div class="donut-wrap">
+        <svg width="160" height="160" viewBox="0 0 160 160">
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--surface2)" stroke-width="18"/>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--green)" stroke-width="18"
+            stroke-dasharray="${passDash} ${circ}" stroke-linecap="round"/>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--red)" stroke-width="18"
+            stroke-dasharray="${failDash} ${circ}" stroke-dashoffset="${-passDash}" stroke-linecap="round"/>
+        </svg>
+        <div class="donut-center"><strong>${pf.total}</strong>students</div>
+      </div>
+      <div class="pf-legend">
+        <div class="pf-legend-item">
+          <div class="pf-dot" style="background:var(--green)"></div>
+          <div>
+            <div class="pf-legend-label">Passed all subjects</div>
+            <div class="pf-legend-val" style="color:var(--green)">${pf.passCount} &nbsp;(${pf.passPct}%)</div>
+          </div>
+        </div>
+        <div class="pf-legend-item">
+          <div class="pf-dot" style="background:var(--red)"></div>
+          <div>
+            <div class="pf-legend-label">Failed ≥ 1 subject</div>
+            <div class="pf-legend-val" style="color:var(--red)">${pf.failCount} &nbsp;(${pf.failPct}%)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    ${notice}
+    <div class="section-title" style="margin-top:24px">Per-Student Breakdown</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Student</th><th>Status</th><th>Details</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+// ── Add Student ───────────────────────────────────────────
+function renderAdd() {
+  const subjectInputs = SUBJECTS.map(s => `
+    <div class="form-group">
+      <label>${s}</label>
+      <input type="number" id="mark-${s}" min="0" max="100" placeholder="0 – 100" />
+      <span class="err-msg" id="err-${s}">Enter a value between 0 and 100.</span>
+    </div>`).join('');
+
+  return `
+    <div class="section-title">➕ Add New Student</div>
+    <div class="form-card">
+      <div class="form-group">
+        <label>Student Name</label>
+        <input type="text" id="new-name" placeholder="e.g. Frank" autocomplete="off" />
+        <span class="err-msg" id="err-name">Name is required and must be unique.</span>
+      </div>
+      <div class="section-title" style="font-size:.95rem;border:none;padding-bottom:8px;margin-bottom:4px">
+        Subject Marks
+      </div>
+      <div class="marks-grid">${subjectInputs}</div>
+      <div style="display:flex;gap:12px;margin-top:8px">
+        <button class="btn" onclick="submitNewStudent()">Add Student</button>
+        <button class="btn secondary" onclick="clearAddForm()">Clear</button>
+      </div>
+    </div>`;
+}
+
+function submitNewStudent() {
+  let valid = true;
+
+  // Validate name
+  const nameEl  = document.getElementById('new-name');
+  const nameErr = document.getElementById('err-name');
+  const name    = nameEl.value.trim();
+  const duplicate = studentNames.some(n => n.toLowerCase() === name.toLowerCase());
+
+  if (!name || duplicate) {
+    nameEl.classList.add('error');
+    nameErr.classList.add('show');
+    nameErr.textContent = !name ? 'Name is required.' : `"${name}" already exists.`;
+    valid = false;
+  } else {
+    nameEl.classList.remove('error');
+    nameErr.classList.remove('show');
+  }
+
+  // Validate marks
+  const newMarks = [];
+  SUBJECTS.forEach(s => {
+    const el  = document.getElementById(`mark-${s}`);
+    const err = document.getElementById(`err-${s}`);
+    const val = parseFloat(el.value);
+    if (isNaN(val) || val < 0 || val > 100) {
+      el.classList.add('error');
+      err.classList.add('show');
+      valid = false;
+    } else {
+      el.classList.remove('error');
+      err.classList.remove('show');
+      newMarks.push(val);
+    }
+  });
+
+  if (!valid) return;
+
+  addStudent(name, newMarks);
+  showToast(`${name} added successfully!`, 'success');
+
+  // Switch to results view to show the new entry
+  const btn = document.querySelector('[data-view="results"]');
+  switchView('results', btn);
+}
+
+function clearAddForm() {
+  document.getElementById('new-name').value = '';
+  SUBJECTS.forEach(s => { document.getElementById(`mark-${s}`).value = ''; });
+  document.querySelectorAll('.error').forEach(el => el.classList.remove('error'));
+  document.querySelectorAll('.err-msg.show').forEach(el => el.classList.remove('show'));
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ROUTER
+═══════════════════════════════════════════════════════════ */
+const VIEWS = {
+  overview: renderOverview,
+  results:  renderResults,
+  averages: renderAverages,
+  highest:  renderHighest,
+  topper:   renderTopper,
+  passfail: renderPassFail,
+  add:      renderAdd,
+};
+
+function switchView(viewName, btn) {
+  // Update active nav button
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  const el = document.getElementById('main-content');
+  el.innerHTML = VIEWS[viewName]();
+}
+
+// Boot
+switchView('overview', document.querySelector('[data-view="overview"]'));
+</script>
+</body>
+</html>
